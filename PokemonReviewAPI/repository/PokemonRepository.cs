@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using PokemonReviewAPI.Data;
 using PokemonReviewAPI.interfaces;
+using PokemonReviewAPI.Models.Common;
 using PokemonReviewAPI.Models.Entities;
 
 namespace PokemonReviewAPI.repository
@@ -13,6 +13,8 @@ namespace PokemonReviewAPI.repository
         {
             _context = context;
         }
+
+
 
         public bool CreatePokemon(int categoryId, Pokemon pokemon)
         {
@@ -95,6 +97,19 @@ namespace PokemonReviewAPI.repository
         {
             var saved = _context.SaveChanges();
             return saved > 0 ? true : false;
+        }
+
+        public PagedResult<Pokemon> GetPage(int page = 1, int pageSize = 10)
+        {
+            var query = _context.Pokemons
+                .AsNoTracking()
+                .OrderBy(p => p.Id);
+
+            return new PagedResult<Pokemon>
+            {
+                Items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                TotalCount = query.Count(),
+            };
         }
     }
 }

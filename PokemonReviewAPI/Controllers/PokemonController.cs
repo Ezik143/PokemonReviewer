@@ -20,16 +20,22 @@ namespace PokemonReviewAPI.Controllers
         }
 
         [HttpGet("pokemons")]
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(List<PokemonDto>))]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PagedResultDto<PokemonDto>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public IActionResult GetPokemons()
+        public IActionResult GetPokemons([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var pokemons = _pokemonRepository.GetPokemons();
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var pokemonDtos = _pokemonMapper.ToDtoList(pokemons);
+            if (pageNumber < 1 || pageSize < 1 || pageSize > 50)
+                return BadRequest("pageNumber must be >= 1 and pageSize must be between 1 and 50.");
 
-            return Ok(pokemonDtos);
+            var paged = _pokemonRepository.GetPage(pageNumber, pageSize);
+
+            return Ok(new PagedResultDto<PokemonDto>
+            {
+                Items = _pokemonMapper.ToDtoList(paged.Items),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = paged.TotalCount,
+            });
         }
 
         [HttpGet("{name}/name")]

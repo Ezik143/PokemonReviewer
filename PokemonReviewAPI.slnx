@@ -1,3 +1,5 @@
 <Solution>
+  <Folder Name="/PokemonReviewAPI/" />
+  <Folder Name="/PokemonReviewAPI/Models/" />
   <Project Path="PokemonReviewAPI/PokemonReviewAPI.csproj" />
 </Solution>

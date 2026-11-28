@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:pokemon_reviewer_app/widgets/pokemon_screen.dart';
+import 'package:pokemon_reviewer_app/widgets/home_widget.dart';
 
 void main() {
   runApp(const MainApp());
@@ -20,7 +20,7 @@ class MainApp extends StatelessWidget {
         ),
       ),
       title: 'Pokemon App',
-      home: PokemonScreen(),
+      home: HomeWidget(),
     );
   }
 }
