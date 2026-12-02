@@ -1,6 +1,8 @@
 using System;
+using Microsoft.EntityFrameworkCore;
 using PokemonReviewAPI.Data;
 using PokemonReviewAPI.interfaces;
+using PokemonReviewAPI.Models.Common;
 using PokemonReviewAPI.Models.Entities;
 
 namespace PokemonReviewAPI.repository;
@@ -61,5 +63,18 @@ public class OwnerRepository : IOwnerRepository
     {
         var saved = _context.SaveChanges();
         return saved > 0 ? true : false;
+    }
+
+    public PagedResult<Owner> GetPage(int page = 1, int pageSize = 10)
+    {
+        var query = _context.Owners
+        .AsNoTracking()
+        .OrderBy(o => o.Id);
+
+        return new PagedResult<Owner>
+        {
+            Items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            TotalCount = query.Count()
+        };
     }
 }

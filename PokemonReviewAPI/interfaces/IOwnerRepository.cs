@@ -1,11 +1,11 @@
-using System;
+using PokemonReviewAPI.Models.Common;
 using PokemonReviewAPI.Models.Entities;
 
 namespace PokemonReviewAPI.interfaces;
 
 public interface IOwnerRepository
 {
-    ICollection<Owner> GetOwners();
+    PagedResult<Owner> GetPage(int page = 1, int pageSize = 10);
     Owner GetOwnerById(int ownerId);
     ICollection<Owner> GetOwnersofPokemon(int pokeId);
     ICollection<Pokemon> GetPokemonByOwner(int ownerId);

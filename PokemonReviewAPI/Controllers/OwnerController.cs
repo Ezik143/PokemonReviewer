@@ -27,16 +27,23 @@ namespace PokemonReviewAPI.Controllers
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(List<OwnerDto>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public IActionResult GetOwners()
+        public IActionResult GetOwners(int pageNumber = 1, int pageSize = 10)
         {
-            if (!ModelState.IsValid)
+            if (pageNumber < 1 || pageSize < 1 || pageSize > 50)
             {
-                return BadRequest(ModelState);
+                return BadRequest("pageNumber must be >= 1 and pageSize must be between 1 and 50.");
             }
 
-            var owners = _ownerRepository.GetOwners();
-            var ownersDto = _ownerMapper.ToDtoList(owners);
-            return Ok(ownersDto);
+            var paged = _ownerRepository.GetPage(pageNumber, pageSize);
+
+            var resultdto = new PagedResultDto<OwnerDto>
+            {
+                Items = _ownerMapper.ToDtoList(paged.Items),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = paged.TotalCount
+            };
+            return Ok(resultdto);
         }
 
         [HttpGet("{ownerId}/GetOwnerById")]
