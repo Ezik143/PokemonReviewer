@@ -58,39 +58,42 @@ namespace PokemonReviewAPI.Data
             ("Hop", "Wooloo")
         };
 
-        private static readonly (string Name, string Category)[] Pokemons =
+        private static readonly (string Name, string Category, int DexId)[] Pokemons =
         {
-            ("Pikachu", "Electric"),
-            ("Squirtle", "Water"),
-            ("Venasuar", "Grass"),
-            ("Charmander", "Fire"),
-            ("Bulbasaur", "Grass"),
-            ("Charizard", "Fire"),
-            ("Blastoise", "Water"),
-            ("Butterfree", "Bug"),
-            ("Beedrill", "Bug"),
-            ("Pidgeot", "Flying"),
-            ("Arbok", "Poison"),
-            ("Sandslash", "Ground"),
-            ("Nidoking", "Poison"),
-            ("Ninetales", "Fire"),
-            ("Wigglytuff", "Fairy"),
-            ("Golbat", "Poison"),
-            ("Vileplume", "Grass"),
-            ("Dugtrio", "Ground"),
-            ("Persian", "Normal"),
-            ("Golduck", "Water"),
-            ("Machamp", "Fighting"),
-            ("Golem", "Rock"),
-            ("Rapidash", "Fire"),
-            ("Slowbro", "Water"),
-            ("Magneton", "Electric"),
-            ("Gengar", "Ghost"),
-            ("Onix", "Rock"),
-            ("Marowak", "Ground"),
-            ("Snorlax", "Normal"),
-            ("Dragonite", "Dragon")
+            ("Pikachu", "Electric", 25),
+            ("Squirtle", "Water", 7),
+            ("Venasuar", "Grass", 3),
+            ("Charmander", "Fire", 4),
+            ("Bulbasaur", "Grass", 1),
+            ("Charizard", "Fire", 6),
+            ("Blastoise", "Water", 9),
+            ("Butterfree", "Bug", 12),
+            ("Beedrill", "Bug", 15),
+            ("Pidgeot", "Flying", 18),
+            ("Arbok", "Poison", 24),
+            ("Sandslash", "Ground", 28),
+            ("Nidoking", "Poison", 34),
+            ("Ninetales", "Fire", 38),
+            ("Wigglytuff", "Fairy", 40),
+            ("Golbat", "Poison", 42),
+            ("Vileplume", "Grass", 45),
+            ("Dugtrio", "Ground", 51),
+            ("Persian", "Normal", 53),
+            ("Golduck", "Water", 55),
+            ("Machamp", "Fighting", 68),
+            ("Golem", "Rock", 76),
+            ("Rapidash", "Fire", 78),
+            ("Slowbro", "Water", 80),
+            ("Magneton", "Electric", 82),
+            ("Gengar", "Ghost", 94),
+            ("Onix", "Rock", 95),
+            ("Marowak", "Ground", 105),
+            ("Snorlax", "Normal", 143),
+            ("Dragonite", "Dragon", 149)
         };
+
+        private static string PictureUrl(int dexId) =>
+            $"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{dexId}.png";
 
         public void SeedDataContext()
         {
@@ -204,8 +207,9 @@ namespace PokemonReviewAPI.Data
                 .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
 
             var existingPokemons = dataContext.Pokemons
-                .Select(p => p.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                .AsEnumerable()
+                .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
             var reviewerPool = Reviewers
                 .Select(r => reviewerIds[$"{r.FirstName} {r.LastName}"])
@@ -219,15 +223,19 @@ namespace PokemonReviewAPI.Data
 
             foreach (var pokemonSeed in Pokemons)
             {
-                if (existingPokemons.Contains(pokemonSeed.Name))
+                if (existingPokemons.TryGetValue(pokemonSeed.Name, out var existingPokemon))
                 {
+                    // Backfill pictures for databases seeded before the Picture column existed.
+                    if (string.IsNullOrWhiteSpace(existingPokemon.Picture))
+                        existingPokemon.Picture = PictureUrl(pokemonSeed.DexId);
+
                     continue;
                 }
 
                 var pokemon = new Pokemon
                 {
                     Name = pokemonSeed.Name,
-                    BirthDate = new DateTime(1996, 1, 1).AddDays(index * 41),
+                    Picture = PictureUrl(pokemonSeed.DexId),
                     PokemonCategories = new List<PokemonCategory>
                     {
                         new() { CategoryId = categoryIds[pokemonSeed.Category] }

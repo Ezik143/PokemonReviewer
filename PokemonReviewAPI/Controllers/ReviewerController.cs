@@ -20,21 +20,6 @@ namespace PokemonReviewAPI.Controllers
             _reviewMapper = reviewMapper;
         }
 
-        [HttpGet]
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(List<ReviewDto>))]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public IActionResult GetReviews()
-        {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
-            var reviews = _reviewerRepository.GetReviews();
-            var reviewsDto = _reviewMapper.ToDtoList(reviews);
-            return Ok(reviewsDto);
-        }
-
         [HttpGet("{reviewerId}/GetReviewer")]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ReviewerDto))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

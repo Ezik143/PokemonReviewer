@@ -104,25 +104,47 @@ class _PokemonScreenState extends State<PokemonScreen> {
       itemBuilder: (context, index) {
         final pokemon = _items[index];
 
-        return Card(
-          margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                CircleAvatar(child: Text('${pokemon.id}')),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    pokemon.name,
-                    style: const TextStyle(fontSize: 18),
+        return SizedBox(
+          height: 200,
+          child: Card(
+            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                children: [
+                  const SizedBox(width: 30),
+                  _buildPokemonAvatar(pokemon),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      pokemon.name,
+                      style: const TextStyle(fontSize: 18),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPokemonAvatar(Pokemon pokemon) {
+    final fallback = CircleAvatar(child: Text('${pokemon.id}'));
+
+    if (pokemon.picture.isEmpty) {
+      return fallback;
+    }
+
+    return ClipOval(
+      child: Image.network(
+        pokemon.picture,
+        width: 80,
+        height: 80,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      ),
     );
   }
 

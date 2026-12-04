@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace PokemonReviewAPI.Models.Dto;
@@ -9,5 +8,5 @@ public class PokemonCreateDto
     [MaxLength(50)]
     public string Name { get; set; } = string.Empty;
 
-    public DateTime BirthDate { get; set; }
+    public string Picture { get; set; } = string.Empty;
 }
