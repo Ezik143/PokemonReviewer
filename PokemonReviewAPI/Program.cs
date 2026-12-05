@@ -5,9 +5,17 @@ using Scalar.AspNetCore;
 using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.repository;
+using Microsoft.AspNetCore.HttpOverrides;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // Add services to the container.
 
@@ -29,7 +37,6 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICountryRepository, CountryRepository>();
 builder.Services.AddScoped<IOwnerRepository, OwnerRepository>();
 builder.Services.AddScoped<IReviewerRepository, ReviewerRepository>();
-builder.Services.AddScoped<Seed>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
 {
@@ -54,12 +61,11 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 var app = builder.Build();
 
-// Seed the database on startup (idempotent: guarded by !dataContext.PokemonOwners.Any())
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<Seed>().SeedDataContext();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    db.Database.Migrate();
 }
-
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -75,6 +81,7 @@ if (app.Environment.IsDevelopment())
     });
     app.UseCors("FlutterDevelopment");
 }
+app.UseForwardedHeaders();
 
 // The Flutter development client uses the HTTP launch profile. Production
 // deployments should use HTTPS and keep this redirect enabled there.
