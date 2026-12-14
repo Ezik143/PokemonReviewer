@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
 using PokemonReviewAPI.Data;
 using Scalar.AspNetCore;
 using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.repository;
+using Microsoft.OpenApi;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,7 +29,6 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICountryRepository, CountryRepository>();
 builder.Services.AddScoped<IOwnerRepository, OwnerRepository>();
 builder.Services.AddScoped<IReviewerRepository, ReviewerRepository>();
-builder.Services.AddScoped<Seed>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
 {
@@ -45,6 +44,7 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
@@ -54,11 +54,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 var app = builder.Build();
 
-// Seed the database on startup (idempotent: guarded by !dataContext.PokemonOwners.Any())
-using (var scope = app.Services.CreateScope())
-{
-    scope.ServiceProvider.GetRequiredService<Seed>().SeedDataContext();
-}
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
