@@ -5,18 +5,37 @@ using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.repository;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 
 builder.Services.AddControllers();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FlutterDevelopment", policy =>
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+        policy.WithOrigins("http://localhost:53800")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
 });
+
+//GUESS WHAT bitch
+builder.Services.AddCors(ConfigureCors);
+
+static void ConfigureCors(CorsOptions options)
+{
+    options.AddPolicy("Production", ConfigureFlutterProduction);
+}
+
+static void ConfigureFlutterProduction(CorsPolicyBuilder policy)
+{
+    policy.WithOrigins("http://localhost:53800");
+    policy.AllowAnyHeader();
+    policy.AllowAnyMethod();
+}
+
 builder.Services.AddScoped<PokemonMapper>();
 builder.Services.AddScoped<OwnerMapper>();
 builder.Services.AddScoped<ReviewMapper>();
@@ -69,11 +88,13 @@ if (app.Environment.IsDevelopment())
             .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient)
             .WithDocumentDownloadType(DocumentDownloadType.Both);
     });
-    app.UseCors("FlutterDevelopment");
 }
 
 // The Flutter development client uses the HTTP launch profile. Production
 // deployments should use HTTPS and keep this redirect enabled there.
+
+app.UseCors("FlutterDevelopment");
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
