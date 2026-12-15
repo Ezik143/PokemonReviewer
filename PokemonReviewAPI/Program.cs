@@ -19,16 +19,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:53800")
               .AllowAnyHeader()
               .AllowAnyMethod());
+
+    options.AddPolicy("Deployment", ConfigureFlutterProduction);
 });
-
-//GUESS WHAT bitch
-builder.Services.AddCors(ConfigureCors);
-
-static void ConfigureCors(CorsOptions options)
-{
-    options.AddPolicy("Production", ConfigureFlutterProduction);
-}
-
 static void ConfigureFlutterProduction(CorsPolicyBuilder policy)
 {
     policy.WithOrigins("http://localhost:53800");
