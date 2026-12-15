@@ -1,30 +1,33 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
 using PokemonReviewAPI.Data;
 using Scalar.AspNetCore;
 using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.repository;
-using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
-// Add services to the container.
-
 builder.Services.AddControllers();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FlutterDevelopment", policy =>
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+        policy.WithOrigins("http://localhost:53800")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+
+    options.AddPolicy("Deployment", ConfigureFlutterProduction);
 });
+static void ConfigureFlutterProduction(CorsPolicyBuilder policy)
+{
+    policy.WithOrigins("http://localhost:53800");
+    policy.AllowAnyHeader();
+    policy.AllowAnyMethod();
+}
+
 builder.Services.AddScoped<PokemonMapper>();
 builder.Services.AddScoped<OwnerMapper>();
 builder.Services.AddScoped<ReviewMapper>();
@@ -52,6 +55,7 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
@@ -61,11 +65,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    db.Database.Migrate();
-}
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -79,12 +78,14 @@ if (app.Environment.IsDevelopment())
             .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient)
             .WithDocumentDownloadType(DocumentDownloadType.Both);
     });
-    app.UseCors("FlutterDevelopment");
 }
 app.UseForwardedHeaders();
 
 // The Flutter development client uses the HTTP launch profile. Production
 // deployments should use HTTPS and keep this redirect enabled there.
+
+app.UseCors("FlutterDevelopment");
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();

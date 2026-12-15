@@ -9,7 +9,7 @@ class PokemonApi {
     int pageNumber = 1,
     int pageSize = 10,
   }) async {
-    final uri = Uri.parse('http://localhost:5109/api/Pokemon/pokemons').replace(
+    final uri = Uri.parse('http://32.237.44.31/api/Pokemon/pokemons').replace(
       queryParameters: {'pageNumber': '$pageNumber', 'pageSize': '$pageSize'},
     );
     final response = await http.get(uri);

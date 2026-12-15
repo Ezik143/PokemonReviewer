@@ -1,15 +1,22 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
-WORKDIR /src
-COPY PokemonReviewAPI/PokemonReviewAPI.csproj PokemonReviewAPI/
-RUN dotnet restore PokemonReviewAPI/PokemonReviewAPI.csproj
-COPY PokemonReviewAPI/ PokemonReviewAPI/
-RUN dotnet publish PokemonReviewAPI/PokemonReviewAPI.csproj -c Release -o /app/publish /p:UseAppHost=false
+# BUILD STAGE
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /src
+
+# Copy project files
+COPY . .
+
+# Publish application
+RUN dotnet publish -c Release -o /app/publish /p:UseAppHost=false
+
+# RUNTIME STAGE
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
+
 WORKDIR /app
-ENV ASPNETCORE_URLS=http://+:8080
-EXPOSE 8080
-RUN useradd -m appuser && chown -R appuser /app
-USER appuser
+
+# Copy published application from build stage
 COPY --from=build /app/publish .
+
+# Application port
+EXPOSE 8080
 ENTRYPOINT ["dotnet", "PokemonReviewAPI.dll"]
