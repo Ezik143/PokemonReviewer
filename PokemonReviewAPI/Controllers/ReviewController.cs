@@ -1,9 +1,7 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.Models.Dto;
-using PokemonReviewAPI.Models.Entities;
 
 namespace PokemonReviewAPI.Controllers
 {
@@ -90,9 +88,15 @@ namespace PokemonReviewAPI.Controllers
             if (!_reviewerRepository.ReviewerExist(reviewDto.ReviewerId))
                 return NotFound("Reviewer not found");
 
+            if (reviewDto.Rating > 10)
+            {
+                return BadRequest("Pokemon rating limit is 10");
+            }
+
             var reviewMap = _reviewMapper.toEntity(reviewDto);
             reviewMap.PokemonId = reviewDto.PokemonId;
             reviewMap.ReviewerId = reviewDto.ReviewerId;
+
             if (!_reviewRepository.CreateReviews(reviewMap))
             {
                 ModelState.AddModelError("", "Something went wrong while saving");

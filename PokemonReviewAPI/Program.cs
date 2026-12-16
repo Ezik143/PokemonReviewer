@@ -15,7 +15,7 @@ builder.Services.AddControllers();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FlutterDevelopment", policy =>
-        policy.WithOrigins("http://localhost:53800")
+        policy.AllowAnyOrigin()
               .AllowAnyHeader()
               .AllowAnyMethod());
 

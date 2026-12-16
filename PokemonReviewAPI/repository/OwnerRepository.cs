@@ -35,7 +35,12 @@ public class OwnerRepository : IOwnerRepository
 
     public Owner GetOwnerById(int ownerId)
     {
-        return _context.Owners.FirstOrDefault(o => o.Id == ownerId);
+        var owner = _context.Owners.FirstOrDefault(o => o.Id == ownerId);
+        if (owner == null)
+        {
+            throw new Exception("not found");
+        }
+        return owner;
     }
 
     public ICollection<Owner> GetOwners()

@@ -19,6 +19,10 @@ namespace PokemonReviewAPI.repository
         public bool CreatePokemon(int categoryId, Pokemon pokemon)
         {
             var category = _context.Categories.FirstOrDefault(c => c.Id == categoryId);
+            if (category == null)
+            {
+                throw new Exception("category not found");
+            }
             var pokemonCategory = new PokemonCategory()
             {
                 Category = category,
@@ -74,13 +78,13 @@ namespace PokemonReviewAPI.repository
                         .Where(r => r.Pokemon.Id == pokeId)
                         .Select(r => (decimal)r.Rating)
                         .Average();
-
-            if (average <= 0)
+            var rounded = Math.Round(average, 1);
+            if (rounded <= 0)
             {
                 return 0;
             }
 
-            return average;
+            return rounded;
         }
 
         public ICollection<Pokemon> GetPokemons()

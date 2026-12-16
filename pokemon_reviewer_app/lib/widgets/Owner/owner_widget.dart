@@ -84,7 +84,7 @@ class _OwnerWidgetState extends State<OwnerWidget> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Error ${_error}', textAlign: TextAlign.center),
+            Text('Error _error', textAlign: TextAlign.center),
             SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
