@@ -1,6 +1,7 @@
-using System;
+using Microsoft.EntityFrameworkCore;
 using PokemonReviewAPI.Data;
 using PokemonReviewAPI.interfaces;
+using PokemonReviewAPI.Models.Common;
 using PokemonReviewAPI.Models.Entities;
 
 namespace PokemonReviewAPI.repository;
@@ -30,8 +31,7 @@ public class ReviewerRepository : IReviewerRepository
         _context.Remove(reviewer);
         return Save();
     }
-
-    public Reviewer GetReviewer(int reviewerId)
+    public Reviewer GetReviewerbyId(int reviewerId)
     {
         return _context.Reviewers.FirstOrDefault(r => r.Id == reviewerId);
     }
@@ -57,5 +57,34 @@ public class ReviewerRepository : IReviewerRepository
         var save = _context.SaveChanges();
 
         return save > 0 ? true : false;
+    }
+
+    public PagedResult<Reviewer> GetPage(int page = 1, int pageSize = 10)
+    {
+        var query = _context.Reviewers
+                    .AsNoTracking()
+                    .OrderBy(i => i.Id);
+
+        return new PagedResult<Reviewer>
+        {
+            Items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            TotalCount = query.Count(),
+        };
+    }
+
+    public ICollection<Reviewer> GetReviewer()
+    {
+        var query = _context.Reviewers.ToList();
+        return query;
+    }
+
+    public async Task<Reviewer> GetReviewById(int id)
+    {
+        var query = await _context.Reviewers.FindAsync(id);
+        if (query == null)
+        {
+            throw new Exception("Id not found");
+        }
+        return query;
     }
 }
