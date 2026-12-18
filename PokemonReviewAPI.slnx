@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/PokemonReviewAPI/" />
   <Folder Name="/PokemonReviewAPI/Models/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/PokemonReviewAPI.IntegrationTests/PokemonReviewAPI.IntegrationTests.csproj" />
+    <Project Path="tests/PokemonReviewAPI.UnitTests/PokemonReviewAPI.UnitTests.csproj" />
+  </Folder>
   <Project Path="PokemonReviewAPI/PokemonReviewAPI.csproj" />
 </Solution>

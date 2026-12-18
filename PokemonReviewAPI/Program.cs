@@ -96,3 +96,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Exposes the implicit top-level Program class to the integration test project
+// so WebApplicationFactory<Program> can boot the API in-memory.
+public partial class Program { }
