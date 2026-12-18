@@ -59,8 +59,14 @@ namespace PokemonReviewAPI.Controllers
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(List<ReviewDto>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult GetReviewsByPokemon(int pokeId)
+        public IActionResult GetReviewsByPokemon(int pokeId, int pageSize, int pageNumber)
         {
+            if (pageSize < 1 || pageNumber < 1 || pageSize == 50)
+            {
+                return BadRequest("pageNumber must be >= 1 and pageSize must be between 1 and 50.");
+            }
+
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);

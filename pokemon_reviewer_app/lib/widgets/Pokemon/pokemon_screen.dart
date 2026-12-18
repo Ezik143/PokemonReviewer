@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pokemon_reviewer_app/models/pokemon.dart';
 import 'package:pokemon_reviewer_app/services/pokemon_api.dart';
+import 'package:pokemon_reviewer_app/widgets/Pokemon/pokemon_rating_widget.dart';
 
 class PokemonScreen extends StatefulWidget {
   const PokemonScreen({super.key});
@@ -104,24 +105,36 @@ class _PokemonScreenState extends State<PokemonScreen> {
       itemBuilder: (context, index) {
         final pokemon = _items[index];
 
-        return SizedBox(
-          height: 200,
-          child: Card(
-            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                children: [
-                  const SizedBox(width: 30),
-                  _buildPokemonAvatar(pokemon),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      pokemon.name,
-                      style: const TextStyle(fontSize: 18),
+        return InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) {
+                  return PokemonRatingWidget(pokemon: pokemon);
+                },
+              ),
+            );
+          },
+          child: SizedBox(
+            height: 200,
+            child: Card(
+              margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  children: [
+                    const SizedBox(width: 30),
+                    _buildPokemonAvatar(pokemon),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        pokemon.name,
+                        style: const TextStyle(fontSize: 18),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

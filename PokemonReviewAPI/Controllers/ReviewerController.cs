@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using PokemonReviewAPI.interfaces;
 using PokemonReviewAPI.Mappers;
 using PokemonReviewAPI.Models.Dto;
-
+using PokemonReviewAPI.Models.Entities;
 namespace PokemonReviewAPI.Controllers
 {
     [Route("api/[controller]")]
@@ -20,11 +20,30 @@ namespace PokemonReviewAPI.Controllers
             _reviewMapper = reviewMapper;
         }
 
+
+        [HttpGet("GetPage")]
+        public IActionResult GetPage(int page = 1, int pagesize = 10)
+        {
+            var paged = _reviewerRepository.GetPage(page, pagesize);
+
+            PagedResultDto<ReviewerDto> yawa = new()
+            {
+                Items = _reviewerMapper.ToDtoList(paged.Items),
+                PageNumber = page,
+                PageSize = pagesize,
+                TotalCount = paged.TotalCount
+
+            };
+
+            return Ok(yawa);
+
+        }
+
         [HttpGet("{reviewerId}/GetReviewer")]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ReviewerDto))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult GetReviewer(int reviewerId)
+        public async Task<IActionResult> GetReviewer(int reviewerId)
         {
             if (!ModelState.IsValid)
             {
@@ -34,7 +53,7 @@ namespace PokemonReviewAPI.Controllers
             if (!_reviewerRepository.ReviewerExist(reviewerId))
                 return NotFound("Reviewer not found");
 
-            var reviewer = _reviewerRepository.GetReviewer(reviewerId);
+            var reviewer = await _reviewerRepository.GetReviewById(reviewerId);
             var reviewerDto = _reviewerMapper.ToDto(reviewer);
             return Ok(reviewerDto);
         }
@@ -80,7 +99,7 @@ namespace PokemonReviewAPI.Controllers
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult UpdateReviewer(int reviewerId, ReviewerCreateDto reviewerUpdate)
+        public async Task<IActionResult> UpdateReviewer(int reviewerId, ReviewerCreateDto reviewerUpdate)
         {
             if (reviewerUpdate == null)
                 return BadRequest(ModelState);
@@ -91,7 +110,7 @@ namespace PokemonReviewAPI.Controllers
             if (!_reviewerRepository.ReviewerExist(reviewerId))
                 return NotFound("Reviewer not found");
 
-            var reviewer = _reviewerRepository.GetReviewer(reviewerId);
+            var reviewer = await _reviewerRepository.GetReviewById(reviewerId);
 
             _reviewerMapper.Update(reviewerUpdate, reviewer);
 
@@ -108,7 +127,7 @@ namespace PokemonReviewAPI.Controllers
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(string))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult DeleteReviewer(int reviewerId)
+        public async Task<IActionResult> DeleteReviewer(int reviewerId)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -116,7 +135,7 @@ namespace PokemonReviewAPI.Controllers
             if (!_reviewerRepository.ReviewerExist(reviewerId))
                 return NotFound("Reviewer not found");
 
-            var reviewer = _reviewerRepository.GetReviewer(reviewerId);
+            var reviewer = await _reviewerRepository.GetReviewById(reviewerId);
 
             if (!_reviewerRepository.DeleteReviewer(reviewer))
             {

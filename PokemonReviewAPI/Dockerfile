@@ -5,7 +5,6 @@ WORKDIR /src
 
 # Copy project files
 COPY . .
-
 # Publish application
 RUN dotnet publish -c Release -o /app/publish /p:UseAppHost=false
 
