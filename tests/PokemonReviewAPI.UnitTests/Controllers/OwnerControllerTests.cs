@@ -99,7 +99,11 @@ public class OwnerControllerTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<OwnerDto>>(ok.Value);
-        Assert.Single(dtos);
+        var owner = Assert.Single(dtos);
+        Assert.Equal(1, owner.Id);
+        Assert.Equal("Ash", owner.FirstName);
+        Assert.Equal("Ketchum", owner.LastName);
+        Assert.Equal(1, owner.CountryId);
     }
 
     [Fact]
@@ -124,6 +128,31 @@ public class OwnerControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<PokemonDto>>(ok.Value);
         Assert.Equal(2, dtos.Count);
+    }
+
+    [Fact]
+    public void CreateOwner_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().CreateOwner(null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _countryRepository.Verify(r => r.CountryExist(It.IsAny<int>()), Times.Never);
+        _ownerRepository.Verify(r => r.CreateOwner(It.IsAny<Owner>()), Times.Never);
+    }
+
+    [Fact]
+    public void CreateOwner_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        _countryRepository.Setup(r => r.CountryExist(5)).Returns(true);
+        _ownerRepository.Setup(r => r.CreateOwner(It.IsAny<Owner>())).Returns(false);
+
+        var result = controller.CreateOwner(new OwnerCreateDto { FirstName = "Ash", LastName = "Ketchum", CountryId = 5 });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 
     [Fact]
@@ -156,9 +185,19 @@ public class OwnerControllerTests
             CountryId = 5,
         });
 
-        Assert.IsType<OkObjectResult>(result);
         Assert.NotNull(created);
         Assert.Equal(5, created!.CountryId);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully created", ok.Value);
+    }
+
+    [Fact]
+    public void UpdateOwner_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdateOwner(1, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _ownerRepository.Verify(r => r.OwnerExist(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -201,9 +240,29 @@ public class OwnerControllerTests
             CountryId = 5,
         });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         Assert.Equal("Gary", owner.FirstName);
         Assert.Equal(5, owner.CountryId);
+        _ownerRepository.Verify(r => r.UpdateOwner(owner), Times.Once);
+    }
+
+    [Fact]
+    public void UpdateOwner_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var owner = EntityBuilders.Owner(1);
+        _ownerRepository.Setup(r => r.OwnerExist(1)).Returns(true);
+        _countryRepository.Setup(r => r.CountryExist(5)).Returns(true);
+        _ownerRepository.Setup(r => r.GetOwnerById(1)).Returns(owner);
+        _ownerRepository.Setup(r => r.UpdateOwner(owner)).Returns(false);
+
+        var result = controller.UpdateOwner(1, new OwnerCreateDto { FirstName = "Gary", LastName = "Oak", CountryId = 5 });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 
     [Fact]
@@ -227,7 +286,25 @@ public class OwnerControllerTests
 
         var result = CreateController().DeleteOwner(8);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _ownerRepository.Verify(r => r.DeleteOwner(owner), Times.Once);
+    }
+
+    [Fact]
+    public void DeleteOwner_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var owner = EntityBuilders.Owner(8);
+        _ownerRepository.Setup(r => r.OwnerExist(8)).Returns(true);
+        _ownerRepository.Setup(r => r.GetOwnerById(8)).Returns(owner);
+        _ownerRepository.Setup(r => r.DeleteOwner(owner)).Returns(false);
+
+        var result = controller.DeleteOwner(8);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 }

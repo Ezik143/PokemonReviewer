@@ -50,6 +50,8 @@ public class ReviewEndpointsTests : IntegrationTestBase
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.True(problem!.Errors.ContainsKey("Rating"));
     }
 
     [Fact]
@@ -118,8 +120,7 @@ public class ReviewEndpointsTests : IntegrationTestBase
         Assert.Equal(pokemon.Id, review.PokemonId);
         Assert.Equal(reviewer.Id, review.ReviewerId);
         Assert.Equal(7, review.Rating);      // decimal 7.5 truncated to int
-        Assert.Equal("", review.Text);      // no source member on the entity
-        Assert.Equal("", review.Title);     // the create DTO carries Text, not Title
+        Assert.Equal("Nice", review.Text);
     }
 
     [Fact]
@@ -159,5 +160,91 @@ public class ReviewEndpointsTests : IntegrationTestBase
 
         Assert.Equal(2, reviews!.Count);
         Assert.All(reviews, r => Assert.Equal(pikachu.Id, r.PokemonId));
+    }
+
+    [Fact]
+    public async Task PutReview_WhenValid_UpdatesTextAndRating()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context);
+        var reviewer = SeedData.AddReviewer(context);
+        var review = SeedData.AddReview(context, pokemon, reviewer, rating: 8m, text: "Solid");
+        using var client = Fixture.Factory.CreateClient();
+
+        var update = await client.PutAsJsonAsync(
+            $"/api/Review/{review.Id}",
+            new ReviewCreateDto
+            {
+                Text = "Updated body",
+                Rating = 6.5m,
+                PokemonId = pokemon.Id,
+                ReviewerId = reviewer.Id,
+            });
+
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var message = await update.Content.ReadAsStringAsync();
+        Assert.Equal("Successfully updated", message);
+
+        var fetched = await client.GetFromJsonAsync<ReviewDto>($"/api/Review/{review.Id}/GetReview");
+        Assert.Equal("Updated body", fetched!.Text);
+        Assert.Equal(6, fetched.Rating); // decimal 6.5 truncated to int
+    }
+
+    [Fact]
+    public async Task PutReview_WhenUnknownId_Returns404()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context);
+        var reviewer = SeedData.AddReviewer(context);
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(
+            "/api/Review/9999",
+            new ReviewCreateDto
+            {
+                Text = "Ghost",
+                Rating = 5m,
+                PokemonId = pokemon.Id,
+                ReviewerId = reviewer.Id,
+            });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Review not found", message);
+    }
+
+    [Fact]
+    public async Task DeleteReview_WhenExists_Returns200_AndThen404()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context);
+        var reviewer = SeedData.AddReviewer(context);
+        var review = SeedData.AddReview(context, pokemon, reviewer);
+        using var client = Fixture.Factory.CreateClient();
+
+        var delete = await client.DeleteAsync($"/api/Review/{review.Id}");
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        var message = await delete.Content.ReadAsStringAsync();
+        Assert.Equal("Successfully deleted", message);
+
+        var afterDelete = await client.GetAsync($"/api/Review/{review.Id}/GetReview");
+        Assert.Equal(HttpStatusCode.NotFound, afterDelete.StatusCode);
+        var notFoundMessage = await afterDelete.Content.ReadAsStringAsync();
+        Assert.Equal("Review not found", notFoundMessage);
+    }
+
+    [Fact]
+    public async Task DeleteReview_WhenUnknownId_Returns404()
+    {
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.DeleteAsync("/api/Review/9999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Review not found", message);
     }
 }

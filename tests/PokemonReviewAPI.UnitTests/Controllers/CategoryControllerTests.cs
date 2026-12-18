@@ -19,6 +19,18 @@ public class CategoryControllerTests
         new(_repository.Object, _categoryMapper, _pokemonMapper);
 
     [Fact]
+    public void GetCategories_WhenEmpty_ReturnsOkWithEmptyList()
+    {
+        _repository.Setup(r => r.GetCategories()).Returns(new List<Category>());
+
+        var result = CreateController().GetCategories();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var dtos = Assert.IsType<List<CategoryDto>>(ok.Value);
+        Assert.Empty(dtos);
+    }
+
+    [Fact]
     public void GetCategories_ReturnsMappedList()
     {
         _repository.Setup(r => r.GetCategories()).Returns(new List<Category>
@@ -102,7 +114,7 @@ public class CategoryControllerTests
         var result = CreateController().CreateCategory(new CategoryCreateDto { Name = "electric" });
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Pokemon already exist", badRequest.Value);
+        Assert.Equal("Category already exist", badRequest.Value);
         _repository.Verify(r => r.CreateCategory(It.IsAny<Category>()), Times.Never);
     }
 
@@ -129,7 +141,8 @@ public class CategoryControllerTests
 
         var result = CreateController().CreateCategory(new CategoryCreateDto { Name = "Grass" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("sucessfully created", ok.Value);
         _repository.Verify(r => r.CreateCategory(It.Is<Category>(c => c.Name == "Grass")), Times.Once);
     }
 
@@ -171,7 +184,8 @@ public class CategoryControllerTests
 
         var result = CreateController().UpdateCategory(1, new CategoryCreateDto { Name = "Thunder" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         _repository.Verify(r => r.UpdateCategory(It.Is<Category>(c => c.Id == 1 && c.Name == "Thunder")), Times.Once);
     }
 
@@ -196,7 +210,64 @@ public class CategoryControllerTests
 
         var result = CreateController().DeleteCategory(4);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _repository.Verify(r => r.DeleteCategory(category), Times.Once);
+    }
+
+    [Fact]
+    public void UpdateCategory_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdateCategory(1, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CategoryExist(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public void UpdateCategory_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        _repository.Setup(r => r.CategoryExist(1)).Returns(true);
+        _repository.Setup(r => r.GetCategory(1)).Returns(EntityBuilders.Category(1, "Electric"));
+        _repository.Setup(r => r.GetCategories()).Returns(new List<Category> { EntityBuilders.Category(1, "Electric") });
+        _repository.Setup(r => r.UpdateCategory(It.IsAny<Category>())).Returns(false);
+
+        var result = controller.UpdateCategory(1, new CategoryCreateDto { Name = "Thunder" });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
+    }
+
+    [Fact]
+    public void DeleteCategory_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var category = EntityBuilders.Category(4, "Fire");
+        _repository.Setup(r => r.CategoryExist(4)).Returns(true);
+        _repository.Setup(r => r.GetCategory(4)).Returns(category);
+        _repository.Setup(r => r.DeleteCategory(category)).Returns(false);
+
+        var result = controller.DeleteCategory(4);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
+    }
+
+    [Fact]
+    public void UpdateCategory_WhenModelStateHasError_ReturnsBadRequestWithoutTouchingRepository()
+    {
+        var controller = CreateController();
+        controller.ModelState.AddModelError("", "invalid");
+
+        var result = controller.UpdateCategory(1, new CategoryCreateDto { Name = "Thunder" });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CategoryExist(It.IsAny<int>()), Times.Never);
+        _repository.Verify(r => r.UpdateCategory(It.IsAny<Category>()), Times.Never);
     }
 }

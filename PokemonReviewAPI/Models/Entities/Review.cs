@@ -17,7 +17,7 @@ public class Review
             _rating = value;
         }
     }
-    public string Title { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
     public int ReviewerId { get; set; }
     public Reviewer Reviewer { get; set; } = null!;
     public int PokemonId { get; set; }

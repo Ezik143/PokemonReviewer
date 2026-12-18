@@ -40,6 +40,30 @@ public class ReviewControllerTests
     }
 
     [Fact]
+    public void GetReviews_WhenEmpty_ReturnsOkWithEmptyList()
+    {
+        _reviewRepository.Setup(r => r.GetReviews()).Returns(new List<Review>());
+
+        var result = CreateController().GetReviews();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var dtos = Assert.IsType<List<ReviewDto>>(ok.Value);
+        Assert.Empty(dtos);
+    }
+
+    [Fact]
+    public void GetReviews_WhenModelStateHasError_ReturnsBadRequestWithoutTouchingRepository()
+    {
+        var controller = CreateController();
+        controller.ModelState.AddModelError("", "invalid");
+
+        var result = controller.GetReviews();
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _reviewRepository.Verify(r => r.GetReviews(), Times.Never);
+    }
+
+    [Fact]
     public void GetReview_WhenMissing_ReturnsNotFound()
     {
         _reviewRepository.Setup(r => r.ReviewExist(5)).Returns(false);
@@ -54,14 +78,15 @@ public class ReviewControllerTests
     public void GetReview_WhenExists_ReturnsMappedDto()
     {
         _reviewRepository.Setup(r => r.ReviewExist(5)).Returns(true);
-        _reviewRepository.Setup(r => r.GetReview(5)).Returns(EntityBuilders.Review(5, title: "Great"));
+        _reviewRepository.Setup(r => r.GetReview(5)).Returns(EntityBuilders.Review(5, text: "Great"));
 
         var result = CreateController().GetReview(5);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var dto = Assert.IsType<ReviewDto>(ok.Value);
         Assert.Equal(5, dto.Id);
-        Assert.Equal("Great", dto.Title);
+        Assert.Equal("Great", dto.Text);
+        Assert.Equal("Great", dto.Text);
     }
 
     [Fact]
@@ -86,6 +111,16 @@ public class ReviewControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<ReviewDto>>(ok.Value);
         Assert.Equal(2, dtos.Count);
+    }
+
+    [Fact]
+    public void CreateReview_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().createReview(null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _pokemonRepository.Verify(r => r.PokemonExist(It.IsAny<int>()), Times.Never);
+        _reviewRepository.Verify(r => r.CreateReviews(It.IsAny<Review>()), Times.Never);
     }
 
     [Fact]
@@ -149,6 +184,33 @@ public class ReviewControllerTests
         Assert.Equal(1, created!.PokemonId);
         Assert.Equal(2, created.ReviewerId);
         Assert.Equal(7.5m, created.Rating);
+        Assert.Equal("Nice", created.Text);
+    }
+
+    [Fact]
+    public void CreateReview_WhenRatingIsExactlyTen_SucceedsAndSendsReviewToRepository()
+    {
+        Review? created = null;
+        _pokemonRepository.Setup(r => r.PokemonExist(1)).Returns(true);
+        _reviewerRepository.Setup(r => r.ReviewerExist(2)).Returns(true);
+        _reviewRepository
+            .Setup(r => r.CreateReviews(It.IsAny<Review>()))
+            .Callback<Review>(review => created = review)
+            .Returns(true);
+
+        var result = CreateController().createReview(new ReviewCreateDto
+        {
+            Text = "Perfect",
+            Rating = 10m,
+            PokemonId = 1,
+            ReviewerId = 2,
+        });
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully created", ok.Value);
+        Assert.NotNull(created);
+        Assert.Equal(10m, created!.Rating);
+        _reviewRepository.Verify(r => r.CreateReviews(It.IsAny<Review>()), Times.Once);
     }
 
     [Fact]
@@ -165,6 +227,36 @@ public class ReviewControllerTests
         Assert.Contains(
             controller.ModelState[string.Empty]!.Errors,
             e => e.ErrorMessage == "Something went wrong while saving");
+    }
+
+    [Fact]
+    public void UpdateReview_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdateReview(1, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _reviewRepository.Verify(r => r.ReviewExist(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public void UpdateReview_WhenRatingAboveTen_ReturnsBadRequestAndSkipsUpdate()
+    {
+        _reviewRepository.Setup(r => r.ReviewExist(1)).Returns(true);
+        _pokemonRepository.Setup(r => r.PokemonExist(3)).Returns(true);
+        _reviewerRepository.Setup(r => r.ReviewerExist(4)).Returns(true);
+
+        var result = CreateController().UpdateReview(1, new ReviewCreateDto
+        {
+            Text = "Too good",
+            Rating = 15m,
+            PokemonId = 3,
+            ReviewerId = 4,
+        });
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal("Pokemon rating limit is 10", badRequest.Value);
+        _reviewRepository.Verify(r => r.UpdateReview(It.IsAny<Review>()), Times.Never);
+        _reviewRepository.Verify(r => r.GetReview(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -221,10 +313,38 @@ public class ReviewControllerTests
             ReviewerId = 4,
         });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         Assert.Equal(6m, review.Rating);
         Assert.Equal(3, review.PokemonId);
         Assert.Equal(4, review.ReviewerId);
+        Assert.Equal("Updated", review.Text);
+        _reviewRepository.Verify(r => r.UpdateReview(review), Times.Once);
+    }
+
+    [Fact]
+    public void UpdateReview_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var review = EntityBuilders.Review(1);
+        _reviewRepository.Setup(r => r.ReviewExist(1)).Returns(true);
+        _pokemonRepository.Setup(r => r.PokemonExist(3)).Returns(true);
+        _reviewerRepository.Setup(r => r.ReviewerExist(4)).Returns(true);
+        _reviewRepository.Setup(r => r.GetReview(1)).Returns(review);
+        _reviewRepository.Setup(r => r.UpdateReview(review)).Returns(false);
+
+        var result = controller.UpdateReview(1, new ReviewCreateDto
+        {
+            Text = "Updated",
+            Rating = 6m,
+            PokemonId = 3,
+            ReviewerId = 4,
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 
     [Fact]
@@ -248,7 +368,25 @@ public class ReviewControllerTests
 
         var result = CreateController().DeleteReview(9);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _reviewRepository.Verify(r => r.DeleteReview(review), Times.Once);
+    }
+
+    [Fact]
+    public void DeleteReview_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var review = EntityBuilders.Review(9);
+        _reviewRepository.Setup(r => r.ReviewExist(9)).Returns(true);
+        _reviewRepository.Setup(r => r.GetReview(9)).Returns(review);
+        _reviewRepository.Setup(r => r.DeleteReview(review)).Returns(false);
+
+        var result = controller.DeleteReview(9);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 }

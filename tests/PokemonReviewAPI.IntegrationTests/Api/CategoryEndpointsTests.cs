@@ -55,7 +55,7 @@ public class CategoryEndpointsTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var message = await response.Content.ReadAsStringAsync();
-        Assert.Equal("Pokemon already exist", message); // pinned: message used by the API today
+        Assert.Equal("Category already exist", message); // pinned: message used by the API today
     }
 
     [Fact]
@@ -92,5 +92,35 @@ public class CategoryEndpointsTests : IntegrationTestBase
         var response = await client.GetAsync("/api/Category/9999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetPokemonByCategory_WhenExists_ReturnsPokemons()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var category = SeedData.AddCategory(context, "Electric");
+        SeedData.AddPokemon(context, "Pikachu", category: category);
+        SeedData.AddPokemon(context, "Eevee", category: category);
+        using var client = Fixture.Factory.CreateClient();
+
+        var pokemons = await client.GetFromJsonAsync<List<PokemonDto>>(
+            $"/api/Category/{category.Id}/PokemonCategory");
+
+        Assert.Equal(2, pokemons!.Count);
+        Assert.Contains(pokemons, p => p.Name == "Pikachu");
+        Assert.Contains(pokemons, p => p.Name == "Eevee");
+    }
+
+    [Fact]
+    public async Task GetPokemonByCategory_WhenCategoryUnknown_Returns404()
+    {
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/Category/9999/PokemonCategory");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Not found", message); // pinned: casing used by the API today
     }
 }

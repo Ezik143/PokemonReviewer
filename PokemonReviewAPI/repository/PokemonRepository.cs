@@ -21,7 +21,9 @@ namespace PokemonReviewAPI.repository
             var category = _context.Categories.FirstOrDefault(c => c.Id == categoryId);
             if (category == null)
             {
-                throw new Exception("category not found");
+                // Callers (the controller) check CategoryExist first and answer 404;
+                // returning false here keeps a defensive path instead of a 500.
+                return false;
             }
             var pokemonCategory = new PokemonCategory()
             {
@@ -74,11 +76,17 @@ namespace PokemonReviewAPI.repository
 
         public decimal GetPokemonRating(int pokeId)
         {
-            var average = _context.Reviews
+            var ratings = _context.Reviews
                         .Where(r => r.Pokemon.Id == pokeId)
                         .Select(r => (decimal)r.Rating)
-                        .Average();
-            var rounded = Math.Round(average, 1);
+                        .ToList();
+
+            if (ratings.Count == 0)
+            {
+                return 0;
+            }
+
+            var rounded = Math.Round(ratings.Average(), 1);
             if (rounded <= 0)
             {
                 return 0;
@@ -95,6 +103,11 @@ namespace PokemonReviewAPI.repository
         public bool PokemonExist(int pokeId)
         {
             return _context.Pokemons.Any(p => p.Id == pokeId);
+        }
+
+        public bool CategoryExist(int categoryId)
+        {
+            return _context.Categories.Any(c => c.Id == categoryId);
         }
 
         public bool Save()

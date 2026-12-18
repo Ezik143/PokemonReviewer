@@ -11,6 +11,7 @@ namespace PokemonReviewAPI.interfaces
         Pokemon? GetPokemonByName(string name);
         decimal GetPokemonRating(int pokeId);
         bool PokemonExist(int pokeId);
+        bool CategoryExist(int categoryId);
         bool CreatePokemon(int categoryId, Pokemon pokemon);
         bool UpdatePokemon(Pokemon pokemon);
         bool DeletePokemon(Pokemon pokemon);

@@ -85,12 +85,12 @@ internal static class SeedData
         Pokemon pokemon,
         Reviewer reviewer,
         decimal rating = 8m,
-        string title = "Solid")
+        string text = "Solid")
     {
         var review = new Review
         {
             Rating = rating,
-            Title = title,
+            Text = text,
             PokemonId = pokemon.Id,
             ReviewerId = reviewer.Id,
         };

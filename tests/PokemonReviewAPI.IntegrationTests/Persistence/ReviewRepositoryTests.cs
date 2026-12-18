@@ -27,7 +27,7 @@ public class ReviewRepositoryTests : IntegrationTestBase
         var saved = repository.CreateReviews(new Review
         {
             Rating = 7.5m,
-            Title = "Nice",
+            Text = "Nice",
             PokemonId = pokemon.Id,
             ReviewerId = reviewer.Id,
         });

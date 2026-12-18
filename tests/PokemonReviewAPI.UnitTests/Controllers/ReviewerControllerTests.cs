@@ -67,6 +67,15 @@ public class ReviewerControllerTests
     }
 
     [Fact]
+    public void CreateReview_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().CreateReview(null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CreateReviewer(It.IsAny<Reviewer>()), Times.Never);
+    }
+
+    [Fact]
     public void CreateReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
     {
         var controller = CreateController();
@@ -87,7 +96,8 @@ public class ReviewerControllerTests
 
         var result = CreateController().CreateReview(new ReviewerCreateDto { FirstName = "Tracey", LastName = "Sketchit" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully created", ok.Value);
         _repository.Verify(
             r => r.CreateReviewer(It.Is<Reviewer>(v => v.FirstName == "Tracey" && v.LastName == "Sketchit")),
             Times.Once);
@@ -105,6 +115,15 @@ public class ReviewerControllerTests
     }
 
     [Fact]
+    public void UpdateReviewer_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdateReviewer(3, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.ReviewerExist(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
     public void UpdateReviewer_WhenValid_UpdatesAndReturnsOk()
     {
         var reviewer = EntityBuilders.Reviewer(3, "Old", "Name");
@@ -114,8 +133,27 @@ public class ReviewerControllerTests
 
         var result = CreateController().UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         Assert.Equal("New", reviewer.FirstName);
+        _repository.Verify(r => r.UpdateReviewer(reviewer), Times.Once);
+    }
+
+    [Fact]
+    public void UpdateReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var reviewer = EntityBuilders.Reviewer(3, "Old", "Name");
+        _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
+        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.UpdateReviewer(reviewer)).Returns(false);
+
+        var result = controller.UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 
     [Fact]
@@ -139,7 +177,25 @@ public class ReviewerControllerTests
 
         var result = CreateController().DeleteReviewer(3);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _repository.Verify(r => r.DeleteReviewer(reviewer), Times.Once);
+    }
+
+    [Fact]
+    public void DeleteReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var reviewer = EntityBuilders.Reviewer(3);
+        _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
+        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.DeleteReviewer(reviewer)).Returns(false);
+
+        var result = controller.DeleteReviewer(3);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
     }
 }

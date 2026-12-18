@@ -40,12 +40,12 @@ internal static class EntityBuilders
         int pokemonId = 1,
         int reviewerId = 1,
         decimal rating = 8m,
-        string title = "Solid") =>
+        string text = "Solid") =>
         new()
         {
             Id = id,
             Rating = rating,
-            Title = title,
+            Text = text,
             PokemonId = pokemonId,
             ReviewerId = reviewerId,
         };

@@ -110,7 +110,7 @@ public class PokemonEndpointsTests : IntegrationTestBase
         Assert.Contains(list!.Items, p => p.Name == "Eevee");
     }
 
-    [Fact(Skip = "Known bug: POST with an unknown category throws and returns 500; desired behaviour is 404.")]
+    [Fact]
     public async Task PostPokemon_WithUnknownCategory_Returns404()
     {
         using var client = Fixture.Factory.CreateClient();
@@ -120,9 +120,11 @@ public class PokemonEndpointsTests : IntegrationTestBase
             new PokemonCreateDto { Name = "Eevee" });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Category not found", message);
     }
 
-    [Fact(Skip = "Known bug: GetPokemonRating throws when the Pokemon has no reviews; desired behaviour is 0.")]
+    [Fact]
     public async Task GetPokemonRating_WhenPokemonHasNoReviews_ReturnsZero()
     {
         using var scope = CreateScope();
@@ -134,5 +136,104 @@ public class PokemonEndpointsTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(0m, await response.Content.ReadFromJsonAsync<decimal>());
+    }
+
+    [Fact]
+    public async Task GetPokemon_WhenExists_ReturnsPokemon()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context, "Eevee", "eevee.png");
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/Pokemon/{pokemon.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<PokemonDto>();
+        Assert.Equal(pokemon.Id, payload!.Id);
+        Assert.Equal("Eevee", payload.Name);
+        Assert.Equal("eevee.png", payload.Picture);
+    }
+
+    [Fact]
+    public async Task PutPokemon_WhenValid_UpdatesNameAndPicture()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context, "Pikachu");
+        using var client = Fixture.Factory.CreateClient();
+
+        var update = await client.PutAsJsonAsync(
+            $"/api/Pokemon/{pokemon.Id}",
+            new PokemonCreateDto { Name = "Raichu", Picture = "raichu.png" });
+
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var message = await update.Content.ReadAsStringAsync();
+        Assert.Equal("Successfully updated", message);
+
+        var fetched = await client.GetFromJsonAsync<PokemonDto>($"/api/Pokemon/{pokemon.Id}");
+        Assert.Equal("Raichu", fetched!.Name);
+        Assert.Equal("raichu.png", fetched.Picture);
+    }
+
+    [Fact]
+    public async Task PutPokemon_WhenUnknownId_Returns404()
+    {
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(
+            "/api/Pokemon/9999",
+            new PokemonCreateDto { Name = "Raichu", Picture = "raichu.png" });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Pokemon not found", message);
+    }
+
+    [Fact]
+    public async Task PutPokemon_WhenNameDuplicatesAnotherPokemon_Returns400()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        SeedData.AddPokemon(context, "Pikachu");
+        var eevee = SeedData.AddPokemon(context, "Eevee");
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/Pokemon/{eevee.Id}",
+            new PokemonCreateDto { Name = " pikachu " });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Pokemon already exist", message);
+    }
+
+    [Fact]
+    public async Task DeletePokemon_WhenExists_Returns200_AndThen404()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var pokemon = SeedData.AddPokemon(context);
+        using var client = Fixture.Factory.CreateClient();
+
+        var delete = await client.DeleteAsync($"/api/Pokemon/{pokemon.Id}");
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        var message = await delete.Content.ReadAsStringAsync();
+        Assert.Equal("Successfully deleted", message);
+
+        var afterDelete = await client.GetAsync($"/api/Pokemon/{pokemon.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, afterDelete.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeletePokemon_WhenUnknownId_Returns404()
+    {
+        using var client = Fixture.Factory.CreateClient();
+
+        var response = await client.DeleteAsync("/api/Pokemon/9999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Pokemon not found", message);
     }
 }

@@ -153,7 +153,7 @@ namespace PokemonReviewAPI.Migrations
                     b.Property<int>("ReviewerId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Title")
+                    b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("text");
 

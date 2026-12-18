@@ -71,7 +71,7 @@ public class DbContextRelationshipTests : IntegrationTestBase
         context.Reviews.Add(new Review
         {
             Rating = 5m,
-            Title = "Orphan",
+            Text = "Orphan",
             PokemonId = 9999,
             ReviewerId = 9999,
         });
@@ -80,7 +80,7 @@ public class DbContextRelationshipTests : IntegrationTestBase
     }
 
     [Fact]
-    public void Review_WithNullTitle_Throws()
+    public void Review_WithNullText_Throws()
     {
         using var scope = CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -89,7 +89,7 @@ public class DbContextRelationshipTests : IntegrationTestBase
         context.Reviews.Add(new Review
         {
             Rating = 5m,
-            Title = null!,
+            Text = null!,
             PokemonId = pokemon.Id,
             ReviewerId = reviewer.Id,
         });
@@ -148,12 +148,13 @@ public class DbContextRelationshipTests : IntegrationTestBase
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         Assert.NotEmpty(await context.Database.GetAppliedMigrationsAsync());
 
-        // The Reviews table now matches the entity: no orphaned "Text" column,
+        // The Reviews table now matches the entity: Text present, legacy Title gone,
         // Rating stored as numeric.
         var reviewColumns = await context.Database
             .SqlQueryRaw<string>("""SELECT column_name AS "Value" FROM information_schema.columns WHERE table_name = 'Reviews'""")
             .ToListAsync();
         Assert.Contains("Rating", reviewColumns);
-        Assert.DoesNotContain("Text", reviewColumns);
+        Assert.Contains("Text", reviewColumns);
+        Assert.DoesNotContain("Title", reviewColumns);
     }
 }

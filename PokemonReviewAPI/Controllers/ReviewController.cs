@@ -127,6 +127,11 @@ namespace PokemonReviewAPI.Controllers
             if (!_reviewerRepository.ReviewerExist(reviewUpdate.ReviewerId))
                 return NotFound("Reviewer not found");
 
+            if (reviewUpdate.Rating > 10)
+            {
+                return BadRequest("Pokemon rating limit is 10");
+            }
+
             var review = _reviewRepository.GetReview(reviewId);
 
             _reviewMapper.Update(reviewUpdate, review);

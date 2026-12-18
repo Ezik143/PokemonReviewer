@@ -31,7 +31,19 @@ public class CountryControllerTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<CountryDto>>(ok.Value);
-        Assert.Equal(2, dtos.Count);
+        Assert.Equal(new[] { "Japan", "Kanto" }, dtos.Select(d => d.Name));
+    }
+
+    [Fact]
+    public void GetCountries_WhenEmpty_ReturnsOkWithEmptyList()
+    {
+        _repository.Setup(r => r.GetCountries()).Returns(new List<Country>());
+
+        var result = CreateController().GetCountries();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var dtos = Assert.IsType<List<CountryDto>>(ok.Value);
+        Assert.Empty(dtos);
     }
 
     [Fact]
@@ -77,7 +89,9 @@ public class CountryControllerTests
         var result = CreateController().GetCountryByOwner(5);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.IsType<CountryDto>(ok.Value);
+        var dto = Assert.IsType<CountryDto>(ok.Value);
+        Assert.Equal(1, dto.Id);
+        Assert.Equal("Japan", dto.Name);
     }
 
     [Fact]
@@ -105,6 +119,16 @@ public class CountryControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<OwnerDto>>(ok.Value);
         Assert.Equal(2, dtos.Count);
+    }
+
+    [Fact]
+    public void CreateCountry_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().CreateCountry(null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.GetCountries(), Times.Never);
+        _repository.Verify(r => r.CreateCountry(It.IsAny<Country>()), Times.Never);
     }
 
     [Fact]
@@ -142,7 +166,8 @@ public class CountryControllerTests
 
         var result = CreateController().CreateCountry(new CountryCreateDto { Name = "Johto" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully created", ok.Value);
         _repository.Verify(r => r.CreateCountry(It.Is<Country>(c => c.Name == "Johto")), Times.Once);
     }
 
@@ -184,7 +209,8 @@ public class CountryControllerTests
 
         var result = CreateController().UpdateCountry(1, new CountryCreateDto { Name = "Nippon" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         _repository.Verify(r => r.UpdateCountry(It.Is<Country>(c => c.Id == 1 && c.Name == "Nippon")), Times.Once);
     }
 
@@ -209,7 +235,64 @@ public class CountryControllerTests
 
         var result = CreateController().DeleteCountry(4);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _repository.Verify(r => r.DeleteCountry(country), Times.Once);
+    }
+
+    [Fact]
+    public void UpdateCountry_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdateCountry(1, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CountryExist(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public void UpdateCountry_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        _repository.Setup(r => r.CountryExist(1)).Returns(true);
+        _repository.Setup(r => r.GetCountry(1)).Returns(EntityBuilders.Country(1, "Japan"));
+        _repository.Setup(r => r.GetCountries()).Returns(new List<Country> { EntityBuilders.Country(1, "Japan") });
+        _repository.Setup(r => r.UpdateCountry(It.IsAny<Country>())).Returns(false);
+
+        var result = controller.UpdateCountry(1, new CountryCreateDto { Name = "Nippon" });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
+    }
+
+    [Fact]
+    public void DeleteCountry_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    {
+        var controller = CreateController();
+        var country = EntityBuilders.Country(4, "Japan");
+        _repository.Setup(r => r.CountryExist(4)).Returns(true);
+        _repository.Setup(r => r.GetCountry(4)).Returns(country);
+        _repository.Setup(r => r.DeleteCountry(country)).Returns(false);
+
+        var result = controller.DeleteCountry(4);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains(
+            controller.ModelState[string.Empty]!.Errors,
+            e => e.ErrorMessage == "Something went wrong while saving");
+    }
+
+    [Fact]
+    public void DeleteCountry_WhenModelStateHasError_ReturnsBadRequestWithoutTouchingRepository()
+    {
+        var controller = CreateController();
+        controller.ModelState.AddModelError("", "invalid");
+
+        var result = controller.DeleteCountry(4);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CountryExist(It.IsAny<int>()), Times.Never);
+        _repository.Verify(r => r.DeleteCountry(It.IsAny<Country>()), Times.Never);
     }
 }

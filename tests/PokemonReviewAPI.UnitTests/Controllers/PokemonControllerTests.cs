@@ -119,11 +119,26 @@ public class PokemonControllerTests
         var result = CreateController().CreatePokemon(1, null!);
 
         Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.CategoryExist(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public void GetPokemon_WhenModelStateHasError_ReturnsBadRequest()
+    {
+        var controller = CreateController();
+        _repository.Setup(r => r.PokemonExist(1)).Returns(true);
+        _repository.Setup(r => r.GetPokemonById(1)).Returns(EntityBuilders.Pokemon(1, "Pikachu"));
+        controller.ModelState.AddModelError("", "invalid");
+
+        var result = controller.GetPokemon(1);
+
+        Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
     public void CreatePokemon_WhenNameDuplicatesIgnoringCaseAndWhitespace_ReturnsBadRequest()
     {
+        _repository.Setup(r => r.CategoryExist(1)).Returns(true);
         _repository.Setup(r => r.GetPokemons()).Returns(new List<Pokemon> { EntityBuilders.Pokemon(1, "Pikachu") });
 
         var result = CreateController().CreatePokemon(1, new PokemonCreateDto { Name = "  pikachu  " });
@@ -137,6 +152,7 @@ public class PokemonControllerTests
     public void CreatePokemon_WhenRepositorySaveFails_ReturnsBadRequestWithModelStateError()
     {
         var controller = CreateController();
+        _repository.Setup(r => r.CategoryExist(1)).Returns(true);
         _repository.Setup(r => r.GetPokemons()).Returns(new List<Pokemon>());
         _repository.Setup(r => r.CreatePokemon(It.IsAny<int>(), It.IsAny<Pokemon>())).Returns(false);
 
@@ -152,6 +168,7 @@ public class PokemonControllerTests
     public void CreatePokemon_WhenValid_PassesMappedEntityAndCategoryIdToRepository()
     {
         Pokemon? created = null;
+        _repository.Setup(r => r.CategoryExist(3)).Returns(true);
         _repository.Setup(r => r.GetPokemons()).Returns(new List<Pokemon>());
         _repository
             .Setup(r => r.CreatePokemon(3, It.IsAny<Pokemon>()))
@@ -160,10 +177,33 @@ public class PokemonControllerTests
 
         var result = CreateController().CreatePokemon(3, new PokemonCreateDto { Name = "Eevee", Picture = "eevee.png" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("sucessfully created", ok.Value);
         Assert.NotNull(created);
         Assert.Equal("Eevee", created!.Name);
         Assert.Equal("eevee.png", created.Picture);
+    }
+
+    [Fact]
+    public void CreatePokemon_WhenCategoryMissing_ReturnsNotFoundWithoutCreating()
+    {
+        _repository.Setup(r => r.CategoryExist(3)).Returns(false);
+
+        var result = CreateController().CreatePokemon(3, new PokemonCreateDto { Name = "Eevee" });
+
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        Assert.Equal("Category not found", notFound.Value);
+        _repository.Verify(r => r.GetPokemons(), Times.Never);
+        _repository.Verify(r => r.CreatePokemon(It.IsAny<int>(), It.IsAny<Pokemon>()), Times.Never);
+    }
+
+    [Fact]
+    public void UpdatePokemon_WhenDtoIsNull_ReturnsBadRequest()
+    {
+        var result = CreateController().UpdatePokemon(1, null!);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        _repository.Verify(r => r.PokemonExist(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -205,7 +245,8 @@ public class PokemonControllerTests
 
         var result = CreateController().UpdatePokemon(1, new PokemonCreateDto { Name = "Raichu", Picture = "raichu.png" });
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully updated", ok.Value);
         _repository.Verify(
             r => r.UpdatePokemon(It.Is<Pokemon>(p => p.Id == 1 && p.Name == "Raichu" && p.Picture == "raichu.png")),
             Times.Once);
@@ -249,7 +290,8 @@ public class PokemonControllerTests
 
         var result = CreateController().DeletePokemon(7);
 
-        Assert.IsType<OkObjectResult>(result);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Successfully deleted", ok.Value);
         _repository.Verify(r => r.DeletePokemon(pokemon), Times.Once);
     }
 

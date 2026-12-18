@@ -63,6 +63,9 @@ namespace PokemonReviewAPI.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public IActionResult CreateReview(ReviewerCreateDto reviewerDto)
         {
+            if (reviewerDto == null)
+                return BadRequest(ModelState);
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);

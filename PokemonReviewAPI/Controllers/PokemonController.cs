@@ -94,6 +94,9 @@ namespace PokemonReviewAPI.Controllers
             if (pokemonCreate == null)
                 return BadRequest(ModelState);
 
+            if (!_pokemonRepository.CategoryExist(catId))
+                return NotFound("Category not found");
+
             var pokemon = _pokemonRepository.GetPokemons().Where(p => p.Name.Trim().ToUpper() == pokemonCreate.Name.Trim().ToUpper()).FirstOrDefault();
 
             if (pokemon != null)

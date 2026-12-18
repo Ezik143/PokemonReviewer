@@ -88,7 +88,7 @@ namespace PokemonReviewAPI.Controllers
 
             if (categories != null)
             {
-                return BadRequest("Pokemon already exist");
+                return BadRequest("Category already exist");
             }
 
             if (!ModelState.IsValid)

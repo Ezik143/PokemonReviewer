@@ -34,20 +34,31 @@ public class PokemonRepositoryTests : IntegrationTestBase
     }
 
     [Fact]
-    public void CreatePokemon_WithMissingCategory_ThrowsAndInsertsNothing()
+    public void CreatePokemon_WithMissingCategory_ReturnsFalseAndInsertsNothing()
     {
-        // Pinned current behaviour: the repository throws a generic Exception and the
-        // controller turns that into HTTP 500. Candidate bug - desired behaviour is 404.
+        // The controller answers 404 (CategoryExist is checked first); the repository
+        // itself returns false instead of throwing, so no HTTP 500 is reachable.
         using var scope = CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var repository = new PokemonRepository(context);
 
-        var exception = Assert.Throws<Exception>(() =>
-            repository.CreatePokemon(999, new Pokemon { Name = "Eevee" }));
+        var saved = repository.CreatePokemon(999, new Pokemon { Name = "Eevee" });
 
-        Assert.Equal("category not found", exception.Message);
+        Assert.False(saved);
         Assert.Empty(context.Pokemons.ToList());
         Assert.Empty(context.PokemonCategories.ToList());
+    }
+
+    [Fact]
+    public void CategoryExist_ReflectsDatabaseState()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var category = SeedData.AddCategory(context);
+        var repository = new PokemonRepository(context);
+
+        Assert.True(repository.CategoryExist(category.Id));
+        Assert.False(repository.CategoryExist(category.Id + 100));
     }
 
     [Fact]
@@ -108,16 +119,25 @@ public class PokemonRepositoryTests : IntegrationTestBase
     }
 
     [Fact]
-    public void GetPokemonRating_WithoutReviews_Throws()
+    public void GetPokemonRating_WithoutReviews_ReturnsZero()
     {
-        // Pinned current behaviour (candidate bug): Average() over an empty set fails,
-        // so GET /api/Pokemon/{id}/rating returns 500 for a Pokemon without reviews.
+        // Average() over an empty set used to throw (HTTP 500); it now answers 0.
         using var scope = CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var pokemon = SeedData.AddPokemon(context);
         var repository = new PokemonRepository(context);
 
-        Assert.Throws<InvalidOperationException>(() => repository.GetPokemonRating(pokemon.Id));
+        Assert.Equal(0m, repository.GetPokemonRating(pokemon.Id));
+    }
+
+    [Fact]
+    public void GetPokemonRating_ForUnknownPokemon_ReturnsZero()
+    {
+        using var scope = CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var repository = new PokemonRepository(context);
+
+        Assert.Equal(0m, repository.GetPokemonRating(9999));
     }
 
     [Fact]

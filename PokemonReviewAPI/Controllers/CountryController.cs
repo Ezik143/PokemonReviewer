@@ -82,6 +82,9 @@ namespace PokemonReviewAPI.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public IActionResult CreateCountry(CountryCreateDto createCountry)
         {
+            if (createCountry == null)
+                return BadRequest(ModelState);
+
             var country = _countryRepository.GetCountries()
             .Where(c => c.Name.Trim().ToUpper() == createCountry.Name.Trim().ToUpper()).FirstOrDefault();
 
