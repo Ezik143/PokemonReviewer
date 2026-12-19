@@ -19,23 +19,23 @@ public class ReviewerControllerTests
         new(_repository.Object, _reviewerMapper, _reviewMapper);
 
     [Fact]
-    public void GetReviewer_WhenMissing_ReturnsNotFound()
+    public async Task GetReviewer_WhenMissing_ReturnsNotFound()
     {
         _repository.Setup(r => r.ReviewerExist(7)).Returns(false);
 
-        var result = CreateController().GetReviewer(7);
+        var result = await CreateController().GetReviewer(7);
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal("Reviewer not found", notFound.Value);
     }
 
     [Fact]
-    public void GetReviewer_WhenExists_ReturnsMappedDto()
+    public async Task GetReviewer_WhenExists_ReturnsMappedDto()
     {
         _repository.Setup(r => r.ReviewerExist(7)).Returns(true);
-        _repository.Setup(r => r.GetReviewer(7)).Returns(EntityBuilders.Reviewer(7, "Brock"));
+        _repository.Setup(r => r.GetReviewById(7)).ReturnsAsync(EntityBuilders.Reviewer(7, "Brock"));
 
-        var result = CreateController().GetReviewer(7);
+        var result = await CreateController().GetReviewer(7);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var dto = Assert.IsType<ReviewerDto>(ok.Value);
@@ -104,34 +104,34 @@ public class ReviewerControllerTests
     }
 
     [Fact]
-    public void UpdateReviewer_WhenMissing_ReturnsNotFound()
+    public async Task UpdateReviewer_WhenMissing_ReturnsNotFound()
     {
         _repository.Setup(r => r.ReviewerExist(3)).Returns(false);
 
-        var result = CreateController().UpdateReviewer(3, new ReviewerCreateDto { FirstName = "A", LastName = "B" });
+        var result = await CreateController().UpdateReviewer(3, new ReviewerCreateDto { FirstName = "A", LastName = "B" });
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal("Reviewer not found", notFound.Value);
     }
 
     [Fact]
-    public void UpdateReviewer_WhenDtoIsNull_ReturnsBadRequest()
+    public async Task UpdateReviewer_WhenDtoIsNull_ReturnsBadRequest()
     {
-        var result = CreateController().UpdateReviewer(3, null!);
+        var result = await CreateController().UpdateReviewer(3, null!);
 
         Assert.IsType<BadRequestObjectResult>(result);
         _repository.Verify(r => r.ReviewerExist(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
-    public void UpdateReviewer_WhenValid_UpdatesAndReturnsOk()
+    public async Task UpdateReviewer_WhenValid_UpdatesAndReturnsOk()
     {
         var reviewer = EntityBuilders.Reviewer(3, "Old", "Name");
         _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
-        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.GetReviewById(3)).ReturnsAsync(reviewer);
         _repository.Setup(r => r.UpdateReviewer(reviewer)).Returns(true);
 
-        var result = CreateController().UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
+        var result = await CreateController().UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.Equal("Successfully updated", ok.Value);
@@ -140,15 +140,15 @@ public class ReviewerControllerTests
     }
 
     [Fact]
-    public void UpdateReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    public async Task UpdateReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
     {
         var controller = CreateController();
         var reviewer = EntityBuilders.Reviewer(3, "Old", "Name");
         _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
-        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.GetReviewById(3)).ReturnsAsync(reviewer);
         _repository.Setup(r => r.UpdateReviewer(reviewer)).Returns(false);
 
-        var result = controller.UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
+        var result = await controller.UpdateReviewer(3, new ReviewerCreateDto { FirstName = "New", LastName = "Name" });
 
         Assert.IsType<BadRequestObjectResult>(result);
         Assert.Contains(
@@ -157,25 +157,25 @@ public class ReviewerControllerTests
     }
 
     [Fact]
-    public void DeleteReviewer_WhenMissing_ReturnsNotFound()
+    public async Task DeleteReviewer_WhenMissing_ReturnsNotFound()
     {
         _repository.Setup(r => r.ReviewerExist(3)).Returns(false);
 
-        var result = CreateController().DeleteReviewer(3);
+        var result = await CreateController().DeleteReviewer(3);
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal("Reviewer not found", notFound.Value);
     }
 
     [Fact]
-    public void DeleteReviewer_WhenValid_DeletesAndReturnsOk()
+    public async Task DeleteReviewer_WhenValid_DeletesAndReturnsOk()
     {
         var reviewer = EntityBuilders.Reviewer(3);
         _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
-        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.GetReviewById(3)).ReturnsAsync(reviewer);
         _repository.Setup(r => r.DeleteReviewer(reviewer)).Returns(true);
 
-        var result = CreateController().DeleteReviewer(3);
+        var result = await CreateController().DeleteReviewer(3);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.Equal("Successfully deleted", ok.Value);
@@ -183,15 +183,15 @@ public class ReviewerControllerTests
     }
 
     [Fact]
-    public void DeleteReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
+    public async Task DeleteReviewer_WhenSaveFails_ReturnsBadRequestWithModelStateError()
     {
         var controller = CreateController();
         var reviewer = EntityBuilders.Reviewer(3);
         _repository.Setup(r => r.ReviewerExist(3)).Returns(true);
-        _repository.Setup(r => r.GetReviewer(3)).Returns(reviewer);
+        _repository.Setup(r => r.GetReviewById(3)).ReturnsAsync(reviewer);
         _repository.Setup(r => r.DeleteReviewer(reviewer)).Returns(false);
 
-        var result = controller.DeleteReviewer(3);
+        var result = await controller.DeleteReviewer(3);
 
         Assert.IsType<BadRequestObjectResult>(result);
         Assert.Contains(

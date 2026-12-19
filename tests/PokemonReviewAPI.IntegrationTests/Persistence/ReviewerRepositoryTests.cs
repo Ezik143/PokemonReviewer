@@ -35,15 +35,13 @@ public class ReviewerRepositoryTests : IntegrationTestBase
     }
 
     [Fact]
-    public void GetReviewer_WhenUnknown_ReturnsNull()
+    public async Task GetReviewById_WhenUnknown_ThrowsException()
     {
-        // Pinned current behaviour: interface promises a non-nullable Reviewer,
-        // but FirstOrDefault can return null.
         using var scope = CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var repository = new ReviewerRepository(context);
 
-        Assert.Null(repository.GetReviewer(999));
+        await Assert.ThrowsAsync<Exception>(() => repository.GetReviewById(999));
     }
 
     [Fact]

@@ -94,7 +94,7 @@ public class ReviewControllerTests
     {
         _pokemonRepository.Setup(r => r.PokemonExist(3)).Returns(false);
 
-        var result = CreateController().GetReviewsByPokemon(3);
+        var result = CreateController().GetReviewsByPokemon(3, pageSize: 10, pageNumber: 1);
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal("Pokemon not found", notFound.Value);
@@ -106,7 +106,7 @@ public class ReviewControllerTests
         _pokemonRepository.Setup(r => r.PokemonExist(3)).Returns(true);
         _reviewRepository.Setup(r => r.GetReviewOfPokemon(3)).Returns(new List<Review> { EntityBuilders.Review(1), EntityBuilders.Review(2) });
 
-        var result = CreateController().GetReviewsByPokemon(3);
+        var result = CreateController().GetReviewsByPokemon(3, pageSize: 10, pageNumber: 1);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var dtos = Assert.IsType<List<ReviewDto>>(ok.Value);
